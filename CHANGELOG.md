@@ -7,6 +7,16 @@ Registro de cambios del proyecto. Formato basado en
 De momento solo se registran aquí los cambios que llevan asociado un cambio de versión
 (es decir, cada release), no cada commit individual.
 
+## [0.0.5] - 2026-10-25
+
+La descarga de tickets ya no necesita una etiqueta en Gmail.
+
+### Cambiado
+
+- `download-tickets` busca por defecto los correos solo por remitente
+  (`from:ticket_digital@mail.mercadona.com`), sin `label:mercadona`: comprobado que da
+  exactamente los mismos tickets, así que ya no hace falta crear ni mantener la etiqueta.
+
 ## [0.0.4] - 2026-10-03
 
 Cierra las alertas de Dependabot sobre Jackson.
