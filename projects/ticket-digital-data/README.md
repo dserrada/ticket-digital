@@ -78,6 +78,11 @@ Además de la hoja "Datos", si hay histórico suficiente para fijar un año base
 consola `inflation-index`. Si no hay histórico suficiente, esa hoja se deja tal cual está en la
 plantilla.
 
+La hoja "QuéComprar" recoge la lista de la compra de la semana que empieza el lunes
+siguiente a la generación del fichero (o ese mismo día si es lunes): lo mismo que
+`weekly-shopping-list --threshold 0.4`, con un umbral más bajo que el de la consola para
+una lista más completa.
+
 ### Opciones de `inflation-index`
 
 | Opción | Descripción |

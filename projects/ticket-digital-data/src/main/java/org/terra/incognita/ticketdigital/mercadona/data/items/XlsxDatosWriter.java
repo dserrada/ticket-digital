@@ -5,6 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.terra.incognita.ticketdigital.mercadona.data.inflation.InflationAnalyzer;
 import org.terra.incognita.ticketdigital.mercadona.data.inflation.InflationReport;
 import org.terra.incognita.ticketdigital.mercadona.data.inflation.YearInflationIndex;
+import org.terra.incognita.ticketdigital.mercadona.data.weekly.PredictionParameters;
+import org.terra.incognita.ticketdigital.mercadona.data.weekly.ProductPrediction;
+import org.terra.incognita.ticketdigital.mercadona.data.weekly.WeeklyShoppingList;
+import org.terra.incognita.ticketdigital.mercadona.data.weekly.WeeklyShoppingListService;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -31,6 +35,7 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -46,7 +51,8 @@ import java.util.zip.ZipOutputStream;
  * resumen de esos mismos datos con una fila por ticket, y el de la hoja "MiInflación"
  * por el índice de inflación anual (Laspeyres/Paasche) calculado sobre esos mismos datos (ver
  * {@link InflationAnalyzer}); si no hay histórico suficiente para calcular un año base, esa hoja
- * se deja tal cual está en la plantilla. El resto de la plantilla (tablas y gráficos dinámicos,
+ * se deja tal cual está en la plantilla. La hoja "QuéComprar" se rellena con la lista de la compra
+ * de la semana (ver {@link WeeklyShoppingListService}). El resto de la plantilla (tablas y gráficos dinámicos,
  * estilos, etc.) se copia sin modificar; es la propia plantilla la que debe tener activado el
  * refresco automático de sus tablas dinámicas al abrir el fichero.
  */
@@ -74,6 +80,23 @@ public class XlsxDatosWriter {
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
     // Estilo añadido a xl/styles.xml (cellXfs índice 18) con el formato "dd/mm/yyyy hh:mm".
     private static final String DATE_TIME_CELL_STYLE = "18";
+    private static final String COMPRAR_SHEET_NAME = "QuéComprar";
+    private static final int COMPRAR_HEADER_ROW = 7;
+    private static final String COMPRAR_COLUMN_ORDER = "ABCD";
+    private static final int COMPRAR_WEEK_ROW = 5;
+    private static final String COMPRAR_WEEK_CELL = "B5";
+    // Umbral más bajo que el de la consola (0,6) para una lista más completa: en el backtest de
+    // docs/prediccion_semanal_compras.md, ~27 productos/semana con un 48% de acierto. El texto
+    // de la hoja en la plantilla dice "40%": si cambia, hay que cambiarlo también allí.
+    static final PredictionParameters COMPRAR_PARAMETERS = new PredictionParameters(0.4,
+            PredictionParameters.DEFAULT_MIN_SPECTRAL_PURCHASES, PredictionParameters.DEFAULT_GENERATION_DAY,
+            PredictionParameters.DEFAULT_OUT_OF_SEASON_RATE);
+    private static final DateTimeFormatter WEEK_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    // Estilo añadido a xl/styles.xml (cellXfs índice 19) con numFmtId="9", el formato
+    // porcentaje "0%" incorporado de Excel.
+    private static final String PERCENT_NO_DECIMALS_CELL_STYLE = "19";
+    // Estilo de la plantilla (cellXfs índice 1) con numFmtId="14", la fecha corta incorporada.
+    private static final String DATE_CELL_STYLE = "1";
     private static final LocalDate EXCEL_EPOCH = LocalDate.of(1899, 12, 30);
     private static final BigDecimal MINUTES_PER_DAY = BigDecimal.valueOf(24 * 60);
 
@@ -88,12 +111,16 @@ public class XlsxDatosWriter {
             if (templateIn == null) {
                 throw new IOException("No se encuentra la plantilla " + TEMPLATE_RESOURCE + " en el classpath");
             }
-            writeXlsx(templateIn.readAllBytes(), records, outputFile);
+            writeXlsx(templateIn.readAllBytes(), records, outputFile, LocalDate.now());
         }
         logger.debug("Finalizada la escritura del fichero xlsx");
     }
 
-    static void writeXlsx(byte[] template, List<PurchasedItemRecord> records, File outputFile) throws IOException {
+    /**
+     * @param referenceDate fecha de generación: determina la semana de la hoja "QuéComprar"
+     */
+    static void writeXlsx(byte[] template, List<PurchasedItemRecord> records, File outputFile,
+                          LocalDate referenceDate) throws IOException {
         Map<String, byte[]> replacedParts = new LinkedHashMap<>();
 
         String datosSheetPart = resolveSheetPart(template, DATOS_SHEET_NAME);
@@ -112,6 +139,17 @@ public class XlsxDatosWriter {
             // generación del xlsx, que sigue siendo útil solo con la hoja "Datos".
             logger.warn("No se ha podido calcular el índice de inflación para la hoja '{}': {}",
                     INFLACION_SHEET_NAME, e.getMessage());
+        }
+
+        try {
+            WeeklyShoppingList list = WeeklyShoppingListService.generate(records, referenceDate, COMPRAR_PARAMETERS);
+            String comprarSheetPart = resolveSheetPart(template, COMPRAR_SHEET_NAME);
+            replacedParts.put(comprarSheetPart, buildComprarSheetXml(template, comprarSheetPart, list));
+        } catch (IllegalStateException e) {
+            // Sin ninguna compra hasta la fecha de referencia no hay lista que calcular: igual que
+            // con "MiInflación", se deja la hoja tal cual en vez de fallar toda la generación.
+            logger.warn("No se ha podido calcular la lista de la compra para la hoja '{}': {}",
+                    COMPRAR_SHEET_NAME, e.getMessage());
         }
 
         try (ZipInputStream zin = new ZipInputStream(new ByteArrayInputStream(template));
@@ -223,6 +261,44 @@ public class XlsxDatosWriter {
         return serialize(sheetDoc);
     }
 
+    private static byte[] buildComprarSheetXml(byte[] template, String sheetPart, WeeklyShoppingList list) throws IOException {
+        Document sheetDoc = parseZipEntry(template, sheetPart);
+
+        setInlineStringCell(sheetDoc, COMPRAR_SHEET_NAME, COMPRAR_WEEK_ROW, COMPRAR_WEEK_CELL,
+                "del " + WEEK_DATE.format(list.weekStart()) + " al " + WEEK_DATE.format(list.weekEnd()));
+
+        List<Element> rows = new ArrayList<>();
+        int rowNum = COMPRAR_HEADER_ROW + 1;
+        for (ProductPrediction prediction : list.inList()) {
+            rows.add(buildComprarRow(sheetDoc, rowNum, prediction));
+            rowNum++;
+        }
+        replaceDataRows(sheetDoc, COMPRAR_SHEET_NAME, COMPRAR_HEADER_ROW, COMPRAR_COLUMN_ORDER, rows);
+
+        return serialize(sheetDoc);
+    }
+
+    // Escribe (o sustituye) una celda de texto en una fila ya existente de la plantilla, anterior a
+    // la cabecera, que replaceDataRows conserva tal cual.
+    private static void setInlineStringCell(Document sheetDoc, String sheetName, int rowNumber, String ref,
+                                            String value) throws IOException {
+        NodeList rows = sheetDoc.getElementsByTagNameNS(NS_MAIN, "row");
+        for (int i = 0; i < rows.getLength(); i++) {
+            Element row = (Element) rows.item(i);
+            if (Integer.parseInt(row.getAttribute("r")) != rowNumber) continue;
+            NodeList cells = row.getElementsByTagNameNS(NS_MAIN, "c");
+            for (int j = cells.getLength() - 1; j >= 0; j--) {
+                Element cell = (Element) cells.item(j);
+                if (ref.equals(cell.getAttribute("r"))) {
+                    row.removeChild(cell);
+                }
+            }
+            appendInlineStringCell(sheetDoc, row, ref, value);
+            return;
+        }
+        throw new IOException("La hoja '" + sheetName + "' no tiene la fila " + rowNumber);
+    }
+
     // Sustituye las filas de datos de una hoja (todo lo que va después de la fila de cabecera) por
     // las filas nuevas ya construidas, conservando tal cual la cabecera y cualquier fila anterior a
     // ella (p.ej. una nota informativa por encima), y actualiza dimension/autoFilter para reflejar
@@ -313,6 +389,32 @@ public class XlsxDatosWriter {
         appendNumericCell(doc, row, "F" + rowNum, BigDecimal.valueOf(index.matchedProductCount()));
 
         return row;
+    }
+
+    private static Element buildComprarRow(Document doc, int rowNum, ProductPrediction prediction) {
+        Element row = doc.createElementNS(NS_MAIN, "row");
+        row.setAttribute("r", String.valueOf(rowNum));
+
+        appendInlineStringCell(doc, row, "A" + rowNum, prediction.id());
+        // Sin redondear: lo redondea el formato "0%" al mostrarlo, igual que la consola. Redondear
+        // aquí antes daría un doble redondeo (0,70496 -> 0,7050 -> 71% en vez de 70%).
+        appendStyledNumericCell(doc, row, "B" + rowNum, PERCENT_NO_DECIMALS_CELL_STYLE,
+                BigDecimal.valueOf(prediction.probability()));
+        appendStyledNumericCell(doc, row, "C" + rowNum, DATE_CELL_STYLE,
+                BigDecimal.valueOf(ChronoUnit.DAYS.between(EXCEL_EPOCH, prediction.lastPurchase())));
+        appendNumericCell(doc, row, "D" + rowNum, BigDecimal.valueOf(prediction.daysSincePurchase()));
+
+        return row;
+    }
+
+    private static void appendStyledNumericCell(Document doc, Element row, String ref, String style, BigDecimal value) {
+        Element c = doc.createElementNS(NS_MAIN, "c");
+        c.setAttribute("r", ref);
+        c.setAttribute("s", style);
+        Element v = doc.createElementNS(NS_MAIN, "v");
+        v.setTextContent(value.toPlainString());
+        c.appendChild(v);
+        row.appendChild(c);
     }
 
     private static void appendInlineStringCell(Document doc, Element row, String ref, String value) {

@@ -39,6 +39,20 @@ public final class WeeklyShoppingListService {
         return WeeklyPurchasePredictor.predict(model, weekStart, parameters);
     }
 
+    /**
+     * Igual que {@link #generate(List, LocalDate, PredictionParameters, Path)} pero sin
+     * persistir el modelo: para quien solo necesita la lista una vez (p.ej. al generar el xlsx).
+     */
+    public static WeeklyShoppingList generate(List<PurchasedItemRecord> records, LocalDate referenceDate,
+                                              PredictionParameters parameters) {
+        SortedMap<String, SortedSet<LocalDate>> purchaseDates =
+                PurchaseModelCalculator.purchaseDates(records, referenceDate);
+        PurchaseModel model = PurchaseModelCalculator.calculate(purchaseDates, parameters.minSpectralPurchases(),
+                LocalDate.now());
+        LocalDate weekStart = WeeklyPurchasePredictor.weekStart(referenceDate, parameters);
+        return WeeklyPurchasePredictor.predict(model, weekStart, parameters);
+    }
+
     static PurchaseModel loadOrCalculate(SortedMap<String, ? extends Set<LocalDate>> purchaseDates,
                                          int minSpectralPurchases, Path modelFile) throws IOException {
         String fingerprint = PurchaseModelCalculator.fingerprint(purchaseDates, minSpectralPurchases);

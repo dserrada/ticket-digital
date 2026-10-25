@@ -309,6 +309,7 @@ Con el método implementado, según el umbral:
 | 0,5 | 18,8 | 54,4% | 25,9% |
 | **0,6** (por defecto) | **11,9** | **63,5%** | **19,2%** |
 
-El umbral por defecto (0,6) da una lista corta y fiable: unos 12 productos, de los que se
+La hoja "QuéComprar" del XLSX (`write-items-xlsx`) usa el umbral 0,4, para tener allí
+una lista más completa. El umbral por defecto (0,6) da una lista corta y fiable: unos 12 productos, de los que se
 acaban comprando casi dos de cada tres. Bajarlo (p. ej. `--threshold 0.4`) da una lista
 más completa a costa de más falsos positivos.

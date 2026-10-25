@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,8 +22,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class XlsxDatosWriterTest {
 
+    // Domingo: la semana de la hoja "QuéComprar" es la que empieza el lunes 05/10/2026.
+    private static final LocalDate REFERENCE_DATE = LocalDate.of(2026, 10, 4);
+    private static final String COMPRAR_SHEET = "xl/worksheets/sheet16.xml";
+
     @Test
-    void writeXlsxReplacesOnlyDatosAndFacturasWhenThereIsNotEnoughHistoryForInflation() throws IOException {
+    void writeXlsxLeavesInflacionUntouchedWhenThereIsNotEnoughHistory() throws IOException {
         byte[] template = readTemplate();
 
         // Un único mes de compras: no hay ningún año "completo" (10 de 12 meses), así que
@@ -36,7 +41,7 @@ class XlsxDatosWriterTest {
 
         File outputFile = Files.createTempFile("Mercadona-test", ".xlsx").toFile();
         outputFile.deleteOnExit();
-        XlsxDatosWriter.writeXlsx(template, records, outputFile);
+        XlsxDatosWriter.writeXlsx(template, records, outputFile, REFERENCE_DATE);
 
         Map<String, byte[]> originalEntries = readZipEntries(template);
         Map<String, byte[]> outputEntries = readZipEntries(Files.readAllBytes(outputFile.toPath()));
@@ -44,9 +49,9 @@ class XlsxDatosWriterTest {
         // El conjunto de partes del paquete no cambia: no se añaden ni eliminan entradas.
         assertEquals(originalEntries.keySet(), outputEntries.keySet());
 
-        assertEquals(List.of("xl/worksheets/sheet1.xml", "xl/worksheets/sheet13.xml"),
+        assertEquals(List.of("xl/worksheets/sheet1.xml", "xl/worksheets/sheet13.xml", COMPRAR_SHEET),
                 changedEntries(originalEntries, outputEntries),
-                "Solo deben cambiar 'Datos' (sheet1.xml) y 'Facturas' (sheet13.xml) en esta plantilla");
+                "Solo deben cambiar 'Datos' (sheet1.xml), 'Facturas' (sheet13.xml) y 'QuéComprar' (sheet16.xml) en esta plantilla");
         String changedEntry = "xl/worksheets/sheet1.xml";
 
         String newSheetXml = new String(outputEntries.get(changedEntry), StandardCharsets.UTF_8);
@@ -83,7 +88,7 @@ class XlsxDatosWriterTest {
 
         File outputFile = Files.createTempFile("Mercadona-test", ".xlsx").toFile();
         outputFile.deleteOnExit();
-        XlsxDatosWriter.writeXlsx(template, records, outputFile);
+        XlsxDatosWriter.writeXlsx(template, records, outputFile, REFERENCE_DATE);
 
         Map<String, byte[]> originalEntries = readZipEntries(template);
         Map<String, byte[]> outputEntries = readZipEntries(Files.readAllBytes(outputFile.toPath()));
@@ -91,7 +96,7 @@ class XlsxDatosWriterTest {
         assertEquals(originalEntries.keySet(), outputEntries.keySet());
 
         List<String> changedEntries = changedEntries(originalEntries, outputEntries);
-        assertEquals(3, changedEntries.size(), "Deben cambiar 'Datos', 'Facturas' y 'MiInflación': " + changedEntries);
+        assertEquals(4, changedEntries.size(), "Deben cambiar 'Datos', 'Facturas', 'MiInflación' y 'QuéComprar': " + changedEntries);
         assertTrue(changedEntries.contains("xl/worksheets/sheet13.xml"), "La hoja 'Facturas' es sheet13.xml");
         assertTrue(changedEntries.contains("xl/worksheets/sheet1.xml"), "La hoja 'Datos' es sheet1.xml");
         assertTrue(changedEntries.contains("xl/worksheets/sheet3.xml"), "La hoja 'MiInflación' es sheet3.xml en esta plantilla");
@@ -132,7 +137,7 @@ class XlsxDatosWriterTest {
 
         File outputFile = Files.createTempFile("Mercadona-test", ".xlsx").toFile();
         outputFile.deleteOnExit();
-        XlsxDatosWriter.writeXlsx(template, records, outputFile);
+        XlsxDatosWriter.writeXlsx(template, records, outputFile, REFERENCE_DATE);
 
         String facturasSheetXml = new String(readZipEntries(Files.readAllBytes(outputFile.toPath()))
                 .get("xl/worksheets/sheet13.xml"), StandardCharsets.UTF_8);
@@ -144,6 +149,43 @@ class XlsxDatosWriterTest {
         assertFalse(facturasSheetXml.contains("r=\"A4\""), "El registro sin factura no genera fila");
         assertTrue(facturasSheetXml.contains("ref=\"A1:F3\""), "dimension/autoFilter deben cubrir cabecera + 2 facturas");
         assertFalse(facturasSheetXml.contains("0000-000-000001"), "Los datos de ejemplo deben desaparecer");
+    }
+
+    @Test
+    void writeXlsxFillsQueComprarSheetWithTheWeeklyShoppingList() throws IOException {
+        byte[] template = readTemplate();
+
+        List<PurchasedItemRecord> records = new ArrayList<>();
+        // PAN: todas las semanas desde julio, la última el sábado 03/10 -> riesgo de la 1ª semana alto
+        for (LocalDate d = LocalDate.of(2026, 7, 4); !d.isAfter(LocalDate.of(2026, 10, 3)); d = d.plusWeeks(1)) {
+            records.add(new PurchasedItemRecord("PAN", d.atTime(10, 0), 1, BigDecimal.ONE, null, null, BigDecimal.ONE, "F" + d));
+        }
+        // SAL: una sola semana -> sin datos suficientes, no aparece
+        records.add(new PurchasedItemRecord("SAL", LocalDateTime.of(2026, 9, 5, 10, 0), 1,
+                BigDecimal.ONE, null, null, BigDecimal.ONE, "F-SAL"));
+        // Compra posterior a la fecha de referencia: no se tiene en cuenta
+        records.add(new PurchasedItemRecord("PAN", LocalDateTime.of(2026, 10, 10, 10, 0), 1,
+                BigDecimal.ONE, null, null, BigDecimal.ONE, "F-FUTURA"));
+
+        File outputFile = Files.createTempFile("Mercadona-test", ".xlsx").toFile();
+        outputFile.deleteOnExit();
+        XlsxDatosWriter.writeXlsx(template, records, outputFile, REFERENCE_DATE);
+
+        String comprarSheetXml = new String(readZipEntries(Files.readAllBytes(outputFile.toPath()))
+                .get(COMPRAR_SHEET), StandardCharsets.UTF_8);
+        assertTrue(comprarSheetXml.contains("<c r=\"B5\" t=\"inlineStr\"><is><t>del 05/10/2026 al 11/10/2026</t></is></c>"),
+                "B5 debe indicar la semana de la lista: " + comprarSheetXml);
+        assertTrue(comprarSheetXml.contains("Qué comprar esta semana"), "Se conserva el texto de la plantilla");
+        // PAN: 13 intervalos de 1 semana, tasa base 1 -> (13 + 1) / (13 + 1) = 100%. Última compra
+        // 03/10/2026 = 46298 días desde la época de Excel (estilo fecha corta, cellXfs 1); 2 días
+        // hasta el lunes.
+        assertTrue(comprarSheetXml.contains("<row r=\"8\"><c r=\"A8\" t=\"inlineStr\"><is><t>PAN</t></is></c>"
+                        + "<c r=\"B8\" s=\"19\"><v>1.0</v></c><c r=\"C8\" s=\"1\"><v>46298</v></c>"
+                        + "<c r=\"D8\"><v>2</v></c></row>"),
+                "Fila 8: PAN con probabilidad (estilo 0%), última compra y días sin comprar: " + comprarSheetXml);
+        assertFalse(comprarSheetXml.contains("SAL"), "Los productos sin datos suficientes no aparecen");
+        assertFalse(comprarSheetXml.contains("r=\"A9\""), "Solo hay un producto en la lista");
+        assertTrue(comprarSheetXml.contains("ref=\"A1:D8\""), "dimension debe cubrir hasta la única fila de datos");
     }
 
     private static List<String> changedEntries(Map<String, byte[]> originalEntries, Map<String, byte[]> outputEntries) {
