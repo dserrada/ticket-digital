@@ -66,7 +66,7 @@ CLI y generación de CSV.
 
 | Clase | Descripción |
 |---|---|
-| `Main` | CLI picocli. Subcomandos `write-items-csv`, `write-items-xlsx`, `inflation-index`, `basket-composition`. |
+| `Main` | CLI picocli. Subcomandos `write-items-csv`, `write-items-xlsx`, `inflation-index`, `basket-composition`, `weekly-shopping-list`. |
 | `CSVGenerator` | Orquesta el proceso: `TicketRecordsReader.readAll()` → escribe CSV. |
 | `XlsxDatosWriter` | Igual que `CSVGenerator` pero generando el XLSX a partir de `Mercadona-base.xlsx`: rellena las hojas `Datos`, `Facturas` (una fila por ticket) y `MiInflación`. |
 | `TicketRecordsReader` | Punto único de lectura: busca PDFs (`FileUtils`) → `TicketMercadona.parse()` → `PurchasedItemRecord.fromTicket()`. Lo usan `CSVGenerator`, `XlsxDatosWriter` e `InflationIndexCommand`. |
@@ -75,6 +75,7 @@ CLI y generación de CSV.
 | `FileUtils` | Búsqueda recursiva de ficheros PDF en un directorio. |
 | `InflationIndexCommand` + paquete `data.inflation` | Subcomando `inflation-index`: calcula y muestra por consola los índices de Laspeyres y Paasche de la cesta de la compra. Ver detalle abajo y `docs/inflation-index.md`. |
 | `BasketCompositionCommand` | Subcomando `basket-composition`: muestra la misma cesta que `inflation-index`, listando cada producto con su peso relativo (%) sobre el gasto del año base. |
+| `WeeklyShoppingListCommand` + paquete `data.weekly` | Subcomando `weekly-shopping-list`: probabilidad de compra de cada producto en la semana y lista de los que superan el umbral. Ver detalle abajo y `docs/prediccion_semanal_compras.md`. |
 
 ---
 
@@ -134,6 +135,28 @@ confirmarlo.
 
 ---
 
+## Predicción semanal de compras (`weekly-shopping-list`)
+
+Diseño, cambios respecto a la propuesta original y validación (backtest) en
+**`docs/prediccion_semanal_compras.md`** — léelo antes de tocar la fórmula o los umbrales.
+Clases en `data/weekly/`:
+
+| Clase | Rol |
+|---|---|
+| `PurchaseModelCalculator` | Agrupa las compras por producto (solo por nombre, sin distinguir unidad/peso) hasta la fecha de referencia, calcula la huella SHA-256 y el `PurchaseModel`. |
+| `ProductModelBuilder` | Fase offline por producto: semanas con compra, intervalos entre ellas, tasa base y, con ≥`minComprasEspectral` semanas con compra, curva anual (`AnnualCurve`) con los armónicos anuales (1-4 ciclos/año) que `LombScargle` da como significativos. |
+| `ProductModel` | Modelo de un producto; `hazard(g)` = riesgo empírico de comprarlo en la semana `g` tras la última compra. |
+| `WeeklyPurchasePredictor` | Fase online: P = riesgo empírico; los productos con curva anual y λ(w) < umbral de temporada quedan `FUERA_DE_TEMPORADA`. |
+| `PurchaseModelStore` | Persiste el modelo en `~/.ticket-digital/state/weekly-purchase-model.txt`; es una caché: se recalcula si cambia la huella (ticket nuevo) o no se puede leer. |
+| `WeeklyShoppingListService` | Fachada: carga o recalcula el modelo y genera la lista. |
+
+La fórmula de la fase 3 **no es la del documento original** (`P = 1 - exp(-λ·Δt)`): se
+cambió con el visto bueno del usuario tras un backtest en el que esa fórmula acertaba un
+0,4% del top-15 frente al 59% del riesgo empírico. Los parámetros por defecto
+(`PredictionParameters`) son los del documento.
+
+---
+
 ## Comandos de uso
 
 ```bash
@@ -147,6 +170,7 @@ confirmarlo.
 ./gradlew :ticket-digital-data:run --args="write-items-csv --data-dir /ruta/pdfs --csv-file salida.csv"
 ./gradlew :ticket-digital-data:run --args="inflation-index --data-dir /ruta/pdfs"
 ./gradlew :ticket-digital-data:run --args="basket-composition --data-dir /ruta/pdfs"
+./gradlew :ticket-digital-data:run --args="weekly-shopping-list --data-dir /ruta/pdfs"
 ```
 
 ---
@@ -165,6 +189,7 @@ confirmarlo.
 | Generación CSV/XLSX | Completo |
 | Índice de inflación (Laspeyres/Paasche, `inflation-index`) | Completo (salida solo por consola, sin fichero) |
 | Composición de la cesta con pesos relativos (`basket-composition`) | Completo (salida solo por consola, sin fichero) |
+| Predicción semanal de compras (`weekly-shopping-list`) | Completo (salida solo por consola; el modelo se cachea en `~/.ticket-digital/state/`) |
 
 ---
 

@@ -52,6 +52,9 @@ $LAUNCHER inflation-index --data-dir ~/.ticket-digital/data
 
 # Composición de esa cesta y peso de cada producto en el gasto
 $LAUNCHER basket-composition --data-dir ~/.ticket-digital/data
+
+# Productos que probablemente toque comprar esta semana
+$LAUNCHER weekly-shopping-list --data-dir ~/.ticket-digital/data
 ```
 
 Cada subcomando tiene su propia ayuda:
@@ -62,6 +65,7 @@ $LAUNCHER write-items-csv --help
 $LAUNCHER write-items-xlsx --help
 $LAUNCHER inflation-index --help
 $LAUNCHER basket-composition --help
+$LAUNCHER weekly-shopping-list --help
 ```
 
 Todos los subcomandos aceptan `-v`/`--verbose` para logs de nivel DEBUG con el detalle

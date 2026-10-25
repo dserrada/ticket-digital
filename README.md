@@ -95,6 +95,7 @@ sus opciones):
 | `write-items-xlsx` | Genera un XLSX con esas mismas líneas y varias tablas dinámicas de ejemplo ya preparadas. | ✅ | | ✅ |
 | `inflation-index` | Calcula cómo ha subido el precio de tu cesta habitual, año a año (índices de Laspeyres y Paasche). | ✅ | | ✅ |
 | `basket-composition` | Muestra de qué se compone esa cesta y qué peso tiene cada producto en el gasto. | ✅ | | ✅ |
+| `weekly-shopping-list` | Lista los productos que probablemente toque comprar esta semana, según el ritmo y la temporada de tus compras pasadas. | ✅ | | ✅ |
 
 ## Instalación y uso
 
@@ -136,6 +137,9 @@ $LAUNCHER write-items-xlsx --data-dir=~/.ticket-digital/data --output-dir=~/
 # Índice de inflación de la cesta y su composición
 $LAUNCHER inflation-index --data-dir=~/.ticket-digital/data
 $LAUNCHER basket-composition --data-dir=~/.ticket-digital/data
+
+# Qué toca comprar esta semana
+$LAUNCHER weekly-shopping-list --data-dir=~/.ticket-digital/data
 
 # Cualquier subcomando con -v/--verbose para ver el detalle en DEBUG
 $LAUNCHER write-items-csv --data-dir=~/.ticket-digital/data --csv-file=~/tickets.csv -v
