@@ -9,7 +9,11 @@ import java.nio.file.Path;
  */
 public final class GmailDownloadDefaults {
 
-    public static final String QUERY = "label:mercadona from: ticket_digital@mail.mercadona.com";
+    // Basta con el remitente: comprobado contra el buzón real que añadir "label:mercadona"
+    // devuelve exactamente los mismos mensajes, y así no hace falta mantener una etiqueta
+    // en Gmail. El filtro .pdf tampoco descarta hoy nada, pero se mantiene por si algún
+    // correo llegara con otros adjuntos (logos, .ics...).
+    public static final String QUERY = "from:ticket_digital@mail.mercadona.com";
     public static final String FILENAME_REGEX = ".*\\.pdf$";
 
     private static final String STATE_FILE_NAME = "gmail-download-state.properties";

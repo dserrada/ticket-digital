@@ -74,9 +74,8 @@ empezar:
 - **`ticket-digital-tickets-downloader`** necesita que (a) estés suscrito al ticket
   digital de Mercadona (lo emite la propia tienda al pagar, al email que le indiques),
   (b) esos correos lleguen a una cuenta de Gmail, y (c) tengas alguna forma de
-  localizarlos entre el resto de tu correo — por defecto se buscan por remitente
-  (`ticket_digital@mail.mercadona.com`) y por una etiqueta de Gmail que debes crear tú
-  mismo (`label:mercadona`); el [README del módulo](projects/ticket-digital-tickets-downloader/README.md)
+  localizarlos entre el resto de tu correo — por defecto se buscan solo por remitente
+  (`ticket_digital@mail.mercadona.com`), sin necesidad de etiquetas en Gmail; el [README del módulo](projects/ticket-digital-tickets-downloader/README.md)
   explica cómo configurarlo y cómo obtener las credenciales de Google necesarias.
 - **`ticket-digital-data`** genera, además del CSV, un XLSX a partir de una plantilla
   que ya trae varias tablas dinámicas de ejemplo en la hoja **"Datos"** (y un análisis de
