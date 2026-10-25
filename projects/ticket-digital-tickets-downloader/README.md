@@ -109,7 +109,7 @@ funcionar. Ejecutado como módulo standalone (sin `ticket-digital-data`), sin Gr
 ```bash
 DOWNLOADER=./projects/ticket-digital-tickets-downloader/build/install/ticket-digital-tickets-downloader/bin/ticket-digital-tickets-downloader
 
-$DOWNLOADER --data-dir ~/.ticket-digital/data --query 'label:mercadona from: ticket_digital@mail.mercadona.com' --filename-regex '.*\.pdf$'
+$DOWNLOADER --data-dir ~/.ticket-digital/data --query 'from:ticket_digital@mail.mercadona.com' --filename-regex '.*\.pdf$'
 ```
 
 Todas las opciones tienen valores por defecto pensados para el caso de uso actual, así
@@ -135,7 +135,7 @@ incluye `write-items-csv`/`write-items-xlsx` de `ticket-digital-data`; ver su
 | `--credentials-file` | Fichero `credentials.json` (ver paso 1) | `~/.ticket-digital/credentials.json` |
 | `--token-dir` | Directorio donde se guarda el token OAuth | `~/.ticket-digital/tokens` |
 | `--state-file` | Fichero de estado de la descarga incremental | `~/.ticket-digital/state/gmail-download-state.properties` |
-| `--query` | Query de búsqueda de Gmail | `label:mercadona from: ticket_digital@mail.mercadona.com` |
+| `--query` | Query de búsqueda de Gmail | `from:ticket_digital@mail.mercadona.com` |
 | `--filename-regex` | Regex que debe matchear el nombre del adjunto | `.*\.pdf$` |
 | `-v`, `--verbose` | Activa logs de nivel DEBUG (progreso detallado: página de resultados, mensaje que se está procesando, adjunto que se está descargando, etc). Sin esta opción solo se ven los logs de nivel INFO (inicio, cada fichero descargado, resumen final). | (desactivado) |
 
@@ -161,8 +161,13 @@ java -jar GmailAttachmentsExtractor.jar \
 Su equivalente con este módulo (con los valores por defecto, no hace falta escribirlos):
 
 ```bash
-$DOWNLOADER --data-dir .\mails\ --query "label:mercadona from: ticket_digital@mail.mercadona.com" --filename-regex '.*\.pdf$'
+$DOWNLOADER --data-dir .\mails\ --query "from:ticket_digital@mail.mercadona.com" --filename-regex '.*\.pdf$'
 ```
+
+La query por defecto ya no incluye `label:mercadona`: se comprobó contra el buzón real
+que buscar solo por remitente devuelve exactamente los mismos mensajes y adjuntos, así
+que no hace falta crear ni mantener esa etiqueta en Gmail. Si la sigues teniendo, puedes
+seguir usándola pasando `--query` explícitamente.
 
 La diferencia principal es que aquí `--no-modify-gmail` no es una opción: el permiso de
 solo lectura es la única opción posible (ver más arriba), y además la descarga es
