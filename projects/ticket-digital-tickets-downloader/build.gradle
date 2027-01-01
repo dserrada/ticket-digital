@@ -13,5 +13,9 @@ dependencies {
     implementation 'com.google.oauth-client:google-oauth-client-jetty:1.39.0'
     implementation 'com.google.apis:google-api-services-gmail:v1-rev20260525-2.0.0'
     implementation 'ch.qos.logback:logback-classic:1.5.+', { transitive = true}
+    constraints {
+        // Las librerías de Google traen Guava 33.3.1, vulnerable. Quitar cuando traigan >= 33.7.2.
+        implementation('com.google.guava:guava:33.7.2-jre') { because 'GHSA-xxph-c9ww-hj94' }
+    }
     testImplementation 'com.google.http-client:google-http-client-test:1.47.0'
 }
