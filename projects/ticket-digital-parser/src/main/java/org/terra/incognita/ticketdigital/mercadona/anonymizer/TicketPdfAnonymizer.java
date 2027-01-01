@@ -97,7 +97,9 @@ public final class TicketPdfAnonymizer {
 
         List<Redaction> redactions = new ArrayList<>();
         redactions.add(sameLengthDigits(shop.postalCode()));
-        redactions.add(sameLengthDigits(shop.phoneNumber()));
+        if (shop.phoneNumber() != null) {
+            redactions.add(sameLengthDigits(shop.phoneNumber()));
+        }
         redactions.add(sameLengthDigits(header.operationCode()));
         redactions.add(sameLengthDigits(card.lastFourDigits()));
         redactions.add(new Redaction(
