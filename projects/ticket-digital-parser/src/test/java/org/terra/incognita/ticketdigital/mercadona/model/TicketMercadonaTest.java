@@ -301,4 +301,36 @@ class TicketMercadonaTest {
         assertEquals(new BigDecimal("9.64"), cardPayment.amount());
     }
 
+    @Test
+    void testParseTicketWithoutPhoneLine() throws Exception {
+        String ticketData = """
+                             MERCADONA, S.A.   A-46103834
+                                    CL EJEMPLO, 1
+                                    46113 MONCADA
+                            01/01/2023 09:00  OP: 257136
+                        FACTURA SIMPLIFICADA: 4567-891-113122
+                           Descripción                       P. Unit    Importe
+                       1   BARRA DE PAN                                    0,50
+                       2   CEBOLLA CARAMELIZADA                 1,70       3,40
+                                                         TOTAL (€)         3,90
+                                                TARJETA BANCARIA           3,90
+                            IVA           BASE IMPONIBLE (€)     CUOTA (€)
+                             4%                   0,48             0,02
+                            10%                   3,09             0,31
+                           TOTAL                  3,57             0,33
+                       TARJ. BANCARIA: **** **** **** 1234
+                       N.C: 1234567                                  AUT: Z12345
+                       AID: A0000000041010                           ARC: 00
+                       Importe: 3,90 €                          MASTERCARD
+                             SE ADMITEN DEVOLUCIONES CON TICKET
+                """;
+
+        TicketMercadona ticket = TicketMercadona.parse(ticketData);
+
+        assertNull(ticket.shopData().phoneNumber());
+        assertEquals("01/01/2023 09:00", ticket.header().purchaseDate().format(MERCADONA_DATE_TIME_FORMAT));
+        assertEquals("4567-891-113122", ticket.header().simplifiedInvoiceNumber());
+        assertEquals(2, ticket.items().size());
+        assertEquals(new BigDecimal("3.90"), ticket.itemsTotal());
+    }
 }

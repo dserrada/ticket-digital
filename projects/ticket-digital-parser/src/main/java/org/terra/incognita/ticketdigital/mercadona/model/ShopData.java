@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Información de la tienda donde se ha generado el ticket digital.
@@ -15,11 +16,14 @@ import java.util.List;
  * @param address    Nombre de la calle donde se encuentra la tienda
  * @param postalCode Código postal como cadena
  * @param state    Nombre de la provincia donde se encuentra la tienda
- * @param phoneNumber     Número de teléfono asociado a la tienda (como cadena)
+ * @param phoneNumber     Número de teléfono asociado a la tienda (como cadena), o {@code null} si el
+ *                        ticket no lo trae: Mercadona dejó de imprimirlo a finales de diciembre de 2026
  */
 public record ShopData(String shopName, String cif, String address, String postalCode, String state, String phoneNumber) {
 
-    public static final int EXPECTED_LINES = 4;
+    public static final int EXPECTED_LINES = 3;
+
+    private static final Pattern PHONE_LINE_PATTERN = Pattern.compile("^\\s*TEL[ÉE]FONO\\b.*", Pattern.UNICODE_CHARACTER_CLASS);
 
     private static final Logger logger = LoggerFactory.getLogger(ShopData.class);
 
@@ -37,7 +41,7 @@ public record ShopData(String shopName, String cif, String address, String posta
                 lines.add(status.next());
             } else {
                 status.rollback(lines.size());
-                throw new ParseException("Expected 4 lines, got " + lines.size(), -1);
+                throw new ParseException("Expected " + EXPECTED_LINES + " lines, got " + lines.size(), -1);
             }
         }
 
@@ -75,13 +79,25 @@ public record ShopData(String shopName, String cif, String address, String posta
         // LLOBREGAT"): nos quedamos con todo lo que sigue al código postal, no solo la primera palabra.
         String localidad = String.join(" ", java.util.Arrays.asList(parts).subList(1, parts.length));
 
-        // Parse Teléfono
-        line = lines.get(3);
+        String telefono = parsePhoneNumber(status);
+        return new ShopData(nombreEmpresa, cifEmpresa,  calleLinea, codigoPostal, localidad, telefono);
+    }
+
+    // La línea del teléfono es opcional: si la siguiente no lo es, se deja sin consumir para
+    // que la lea TicketHeader (es la de la fecha de compra).
+    private static String parsePhoneNumber(ParserStatusInfo status) throws ParseException {
+        if (!status.hasNext()) {
+            return null;
+        }
+        String line = status.next();
+        if (!PHONE_LINE_PATTERN.matcher(line).matches()) {
+            status.rollback(1);
+            return null;
+        }
         String[] telefonoParts = line.trim().split(":");
         if (telefonoParts.length < 2) {
             throw new ParseException("Expected ':' in phoneNumber line: '" + line + "'",-1);
         }
-        String telefono = telefonoParts[1].trim();
-        return new ShopData(nombreEmpresa, cifEmpresa,  calleLinea, codigoPostal, localidad, telefono);
+        return telefonoParts[1].trim();
     }
 }

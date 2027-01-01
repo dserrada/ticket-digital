@@ -26,7 +26,7 @@ texto del ticket):
 
 | Clase | Contenido |
 |---|---|
-| `ShopData` | Datos de la tienda: nombre, CIF, dirección, código postal, provincia, teléfono. |
+| `ShopData` | Datos de la tienda: nombre, CIF, dirección, código postal, provincia, teléfono (`null` si el ticket no lo trae). |
 | `TicketHeader` | Fecha y hora de compra, código de operación, número de factura simplificada. |
 | `PurchasedItem` | Interfaz sellada con 4 variantes según cómo se vendió el producto: `OneItemByUnit` (1 unidad), `NItemsByUnit` (N unidades al mismo precio), `ItemByWeight` (por peso) y `FreshItemByWeight` (fresco por peso, agrupado bajo su sección). Todas exponen `id` (la descripción impresa en el ticket), cantidad o peso, precio unitario y precio final. |
 | `Parking` | Horario de validación de parking, si el ticket lo incluye. |
