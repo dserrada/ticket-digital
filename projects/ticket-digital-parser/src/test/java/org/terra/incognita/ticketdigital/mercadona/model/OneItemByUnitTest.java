@@ -60,6 +60,40 @@ class OneItemByUnitTest {
     }
 
     @Test
+    @DisplayName("Debería conservar el nombre completo con &, ª, º, Ü, Ç y paréntesis")
+    void testParseKeepsFullIdWithExtendedChars() throws ParseException {
+        String[][] cases = {
+                {"1 SALSA C&B 1,00", "SALSA C&B"},
+                {"1 PIÑA 2ªCAT 1,00", "PIÑA 2ªCAT"},
+                {"1 VINO Nº5 3,20", "VINO Nº5"},
+                {"1 PATÉ MÜNSTER 2,10", "PATÉ MÜNSTER"},
+                {"1 COCA DE LLANDÇA 1,80", "COCA DE LLANDÇA"},
+                {"1 HUEVOS (12 UDS) 2,40", "HUEVOS (12 UDS)"},
+        };
+        for (String[] c : cases) {
+            OneItemByUnit item = OneItemByUnit.parse(new ParserStatusInfo(c[0]));
+            assertNotNull(item, c[0]);
+            assertEquals(c[1], item.id(), c[0]);
+        }
+    }
+
+    @Test
+    @DisplayName("Un carácter no previsto en el nombre hace que la línea no coincida, en vez de truncar el nombre")
+    void testParseRejectsInsteadOfTruncating() throws ParseException {
+        for (String line : new String[]{"1 SALSA C#B 1,00", "1 YOGUR Natural 1,00", "1 CAFÉ @HOME 3,00"}) {
+            ParserStatusInfo status = new ParserStatusInfo(line);
+            assertNull(OneItemByUnit.parse(status), line);
+            assertEquals(0, status.nextIndex(), "Debe hacer rollback: " + line);
+        }
+    }
+
+    @Test
+    @DisplayName("Una línea sin nombre (solo espacios entre cantidad y precio) no coincide en vez de lanzar excepción")
+    void testParseBlankIdReturnsNull() throws ParseException {
+        assertNull(OneItemByUnit.parse(new ParserStatusInfo("1      1,50")));
+    }
+
+    @Test
     @DisplayName("Debería parsear correctamente una línea con espacios al principio y al final")
     void testParseValidItemWithLeadingTrailingSpaces() throws ParseException {
         String line = "  1 PAN BLANCO 0,50  ";
