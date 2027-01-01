@@ -97,7 +97,6 @@ correctamente más de 500 tickets reales.
 - Análisis de calidad y seguridad en el build: OWASP Dependency-Check, PMD y SpotBugs.
 
 [0.0.6]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.6
-[0.0.5]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.5
 [0.0.4]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.4
 [0.0.3]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.3
 [0.0.2]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.2
