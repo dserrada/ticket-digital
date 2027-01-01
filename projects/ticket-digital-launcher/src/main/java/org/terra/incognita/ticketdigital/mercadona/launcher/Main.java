@@ -20,7 +20,7 @@ import java.util.concurrent.Callable;
  */
 @Command(name = "ticket-digital",
          mixinStandardHelpOptions = true,
-         version = "1.0",
+         versionProvider = BuildVersionProvider.class,
          description = "Interfaz de línea de comandos completa de ticket-digital: descarga de tickets desde "
                  + "Gmail y generación de CSV/XLSX a partir de ellos.",
          subcommands = {

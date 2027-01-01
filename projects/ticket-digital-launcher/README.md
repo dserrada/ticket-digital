@@ -36,6 +36,9 @@ LAUNCHER=./projects/ticket-digital-launcher/build/install/ticket-digital-launche
 # Ver todos los subcomandos disponibles
 $LAUNCHER --help
 
+# Ver la versión, la rama y el commit con los que se compiló
+$LAUNCHER --version
+
 # Descargar los tickets nuevos desde Gmail (ver README de ticket-digital-tickets-downloader
 # para las opciones y cómo obtener las credenciales)
 $LAUNCHER download-tickets

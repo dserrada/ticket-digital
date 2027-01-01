@@ -11,3 +11,32 @@ dependencies {
     implementation project(':ticket-digital-data')
     implementation project(':ticket-digital-tickets-downloader')
 }
+
+// Rama y commit con los que se compila, para mostrarlos en `--version`. Si no hay git (p.ej.
+// código fuente descargado en un zip) quedan vacíos y el build sigue con normalidad.
+def git = { String... arguments ->
+    try {
+        def result = providers.exec {
+            workingDir = rootDir
+            commandLine(['git', *arguments])
+            ignoreExitValue = true
+        }
+        return result.result.get().exitValue == 0 ? result.standardOutput.asText.get().trim() : ''
+    } catch (Exception ignored) {
+        return ''
+    }
+}
+
+processResources {
+    def buildInfo = [
+            version: project.version.toString(),
+            branch : git('branch', '--show-current'),
+            commit : git('rev-parse', '--short', 'HEAD'),
+            // Solo ficheros versionados: los no versionados no siempre afectan al build.
+            dirty  : !git('status', '--porcelain', '--untracked-files=no').isEmpty()
+    ]
+    inputs.properties(buildInfo)
+    filesMatching('build-info.properties') {
+        expand(buildInfo)
+    }
+}
