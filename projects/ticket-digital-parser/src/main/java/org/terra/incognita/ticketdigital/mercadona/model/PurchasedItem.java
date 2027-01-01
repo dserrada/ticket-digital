@@ -9,7 +9,18 @@ import java.math.RoundingMode;
 public sealed interface PurchasedItem permits OneItemByUnit, ItemByWeight, NItemsByUnit, FreshItemByWeight{
 
     public static String REGEX_QUANTITY = "\\s*(?<quantity>\\d+)";
-    public static String REGEX_ID = "(.*?)(?<id>[0-9A-ZÑÁÉÍÓÚ`',%\\+\\/\\.\\s\\-]+)";
+    /**
+     * Caracteres admitidos en el nombre de un producto (además del espacio entre palabras).
+     */
+    public static String ID_CHARS = "0-9A-ZÑÁÉÍÓÚÀÈÒÜÏÇ`´'’,%&ªº()*\\+\\/\\.\\-";
+    /**
+     * Nombre del producto: empieza por un carácter que no es espacio y ocupa todo el hueco entre
+     * la cantidad y el precio. No hay ningún prefijo comodín antes del grupo {@code id}: con uno
+     * (antes había un {@code (.*?)}), un nombre con un carácter no previsto se truncaba en
+     * silencio (p.ej. "SALSA C&B" se quedaba en "B"). Ahora la línea simplemente no coincide y
+     * el ticket falla de forma visible, para que se añada el carácter a {@link #ID_CHARS}.
+     */
+    public static String REGEX_ID = "(?<id>[" + ID_CHARS + "][" + ID_CHARS + "\\s]*)";
     public static String REGEX_UNIT_PRICE = "(?<unitPrice>\\d*,\\d{2})";
     public static String REGEX_PRICE = "(?<price>\\d*,\\d{2})";
     public static String REGEX_WEIGHT = "(?<weight>[0-9]+(?:[\\.,][0-9]{1,3})?)\\s+kg";

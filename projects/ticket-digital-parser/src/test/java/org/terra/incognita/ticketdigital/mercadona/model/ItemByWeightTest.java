@@ -35,6 +35,16 @@ class ItemByWeightTest {
     }
 
     @Test
+    @DisplayName("Un carácter no previsto en el nombre hace que no coincida, en vez de truncar el nombre")
+    void testParseRejectsInsteadOfTruncating() throws ParseException {
+        ParserStatusInfo status = new ParserStatusInfo(String.join("\n",
+                "1   MANZANA PINK#LADY",
+                "        0,336 kg                   1,45 €/kg        0,49"));
+        assertNull(ItemByWeight.parse(status));
+        assertEquals(0, status.nextIndex(), "Debe hacer rollback de las dos líneas");
+    }
+
+    @Test
     @DisplayName("Debería parsear correctamente un artículo con espacios extra y caracteres especiales")
     void testParseValidItemWithSpacesAndSpecialChars() throws ParseException {
         List<String> lines = List.of(
