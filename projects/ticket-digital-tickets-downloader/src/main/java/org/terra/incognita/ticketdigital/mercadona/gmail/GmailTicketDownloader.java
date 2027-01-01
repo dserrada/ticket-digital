@@ -95,7 +95,10 @@ public class GmailTicketDownloader {
         Gmail service = new Gmail.Builder(httpTransport, JSON_FACTORY, credential)
                 .setApplicationName(APPLICATION_NAME)
                 .build();
+        return downloadMessages(service, request);
+    }
 
+    int downloadMessages(Gmail service, DownloadRequest request) throws IOException {
         DownloadState state = DownloadState.load(request.stateFile());
         String effectiveQuery = state.appendIncrementalClause(request.query());
         logger.info("Buscando mensajes en Gmail con query: {}", effectiveQuery);
@@ -129,11 +132,16 @@ public class GmailTicketDownloader {
                 }
             }
             pageToken = listResponse.getNextPageToken();
-            // Se persiste tras cada página (no solo al final) para que un fallo a mitad de una
-            // descarga larga (error de red, cuota de la API) no obligue a re-listar y re-descargar
-            // desde el principio en el siguiente intento.
-            state.withLastMessageDate(latestMessageDate).save(request.stateFile());
         } while (pageToken != null);
+
+        // Se persiste solo al terminar todas las páginas, nunca a mitad: Gmail devuelve los
+        // mensajes del más reciente al más antiguo, así que tras la primera página la fecha ya
+        // es la del mensaje más nuevo. Si se guardase entonces y la descarga fallase en una
+        // página posterior (error de red, cuota de la API), la siguiente ejecución solo pediría
+        // mensajes posteriores a esa fecha y los más antiguos que faltaban no se descargarían
+        // nunca. Repetir la descarga tras un fallo es barato: uniqueTarget() omite los adjuntos
+        // ya guardados.
+        state.withLastMessageDate(latestMessageDate).save(request.stateFile());
 
         logger.info("Descarga completada: {} fichero(s) nuevo(s) de {} mensaje(s) revisados.",
                 downloaded, messagesProcessed);

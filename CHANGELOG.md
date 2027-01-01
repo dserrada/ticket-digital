@@ -7,6 +7,18 @@ Registro de cambios del proyecto. Formato basado en
 De momento solo se registran aquí los cambios que llevan asociado un cambio de versión
 (es decir, cada release), no cada commit individual.
 
+## [0.0.6] - 2027-01-01
+
+Corrige nombres de producto recortados y tickets que podían quedarse sin descargar.
+
+### Corregido
+
+- Los nombres de producto con caracteres como `&`, `ª`, `º` o paréntesis ya no se recortan
+  (`SALSA C&B` se quedaba en `B`); si aparece un carácter no previsto, el ticket falla de
+  forma visible en lugar de guardar un nombre incompleto.
+- `download-tickets` ya no se salta tickets antiguos si una descarga de varias páginas falla a
+  medias: la fecha del último mensaje se guarda solo al terminar todas las páginas.
+
 ## [0.0.5] - 2026-10-25
 
 La descarga de tickets ya no necesita una etiqueta en Gmail.
@@ -76,6 +88,8 @@ correctamente más de 500 tickets reales.
   `write-items-csv`, `write-items-xlsx`, `inflation-index` y `basket-composition`.
 - Análisis de calidad y seguridad en el build: OWASP Dependency-Check, PMD y SpotBugs.
 
+[0.0.6]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.6
+[0.0.5]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.5
 [0.0.4]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.4
 [0.0.3]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.3
 [0.0.2]: https://github.com/dserrada/ticket-digital/releases/tag/v0.0.2
