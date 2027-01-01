@@ -9,10 +9,12 @@ De momento solo se registran aquí los cambios que llevan asociado un cambio de 
 
 ## [0.0.6] - 2027-01-01
 
-Corrige nombres de producto recortados y tickets que podían quedarse sin descargar.
+Lee los tickets nuevos sin teléfono y corrige nombres recortados y tickets sin descargar.
 
 ### Corregido
 
+- Se vuelven a leer los tickets más recientes: Mercadona ha dejado de imprimir el teléfono de la
+  tienda (visto desde el 23/12/2026) y, al no encontrarlo, el ticket entero se omitía.
 - Los nombres de producto con caracteres como `&`, `ª`, `º` o paréntesis ya no se recortan
   (`SALSA C&B` se quedaba en `B`); si aparece un carácter no previsto, el ticket falla de
   forma visible en lugar de guardar un nombre incompleto.

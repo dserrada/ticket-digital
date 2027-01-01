@@ -41,7 +41,7 @@ Modelos de dominio y lógica de parsing.
 | `NItemsByUnit` | N unidades × precio unitario. |
 | `ItemByWeight` | Producto vendido por kg (peso × precio/kg). |
 | `FreshItemByWeight` | Producto fresco por peso (pescadería), agrupado bajo una cabecera de categoría (p.ej. "PESCADO"). |
-| `ShopData` | Datos del establecimiento (`shopName`, `cif`, `address`, `postalCode`, `state`, `phoneNumber`). |
+| `ShopData` | Datos del establecimiento (`shopName`, `cif`, `address`, `postalCode`, `state`, `phoneNumber`). El teléfono es opcional (`null`): Mercadona dejó de imprimirlo a finales de diciembre de 2026. |
 | `TicketHeader` | Cabecera del ticket (`purchaseDate`, `operationCode`, `simplifiedInvoiceNumber`). |
 | `Parking` | Horario de parking (`start`/`end`). |
 | `VatRate` | Un tramo del desglose de IVA (`rate`, `taxableBase`, `vatAmount`). |

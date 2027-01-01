@@ -57,13 +57,28 @@ class ShopDataTest {
     }
 
     @Test
+    @DisplayName("Sin línea de teléfono (tickets desde finales de 2026) lo deja a null y no consume la línea de la fecha")
+    void testParseWithoutPhoneLine() throws ParseException {
+        ParserStatusInfo status = new ParserStatusInfo(String.join("\n",
+                "MERCADONA, S.A.   A-46103834",
+                "CL EJEMPLO, 1",
+                "46113 MONCADA",
+                "01/01/2023 09:00  OP: 257136"));
+        ShopData shopData = ShopData.parse(status);
+
+        assertEquals("46113", shopData.postalCode());
+        assertEquals("MONCADA", shopData.state());
+        assertNull(shopData.phoneNumber());
+        assertEquals("01/01/2023 09:00  OP: 257136", status.next());
+    }
+
+    @Test
     @DisplayName("Debería lanzar ParseException si faltan líneas")
     void testParseThrowsExceptionForMissingLines() {
         List<String> lines = List.of(
                 "MERCADONA, S.A. A-46103834",
-                "AV. DE FERRRAN EL CATÒLIC, 1",
-                "46113 MONCADA"
-                // Falta la 4ª línea
+                "AV. DE FERRRAN EL CATÒLIC, 1"
+                // Falta la línea del código postal y la localidad
         );
         ParserStatusInfo status = new ParserStatusInfo(String.join("\n", lines));
         assertThrows(ParseException.class, () -> ShopData.parse(status));
