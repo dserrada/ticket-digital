@@ -21,6 +21,12 @@ Lee los tickets nuevos sin teléfono y corrige nombres recortados y tickets sin 
 - `download-tickets` ya no se salta tickets antiguos si una descarga de varias páginas falla a
   medias: la fecha del último mensaje se guarda solo al terminar todas las páginas.
 
+### Seguridad
+
+- Actualiza Guava a 33.7.2 (la usa la descarga desde Gmail), que corrige una vulnerabilidad
+  alta. El build fuerza además versiones corregidas de HttpClient 5, jsoup y org.json, que solo
+  se usan al compilar (no en lo que se distribuye).
+
 ## [0.0.5] - 2026-10-25
 
 La descarga de tickets ya no necesita una etiqueta en Gmail.

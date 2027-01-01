@@ -2,9 +2,19 @@
 // 2.22.1, con varias vulnerabilidades corregidas en 2.22.3 (alertas de Dependabot). Solo
 // afecta al classpath del build, no a lo que se distribuye, pero se fuerza la versión
 // corregida vía el BOM de Jackson. Quitar cuando el plugin traiga ya una versión >= 2.22.3.
+//
+// Mismo caso con las dependencias de `constraints`, que traen los plugins del build: se exige
+// como mínimo la primera versión corregida de cada una. Dependency-Check no analiza el
+// classpath del propio build; para revisarlo, `./gradlew buildEnvironment`.
 buildscript {
     dependencies {
         classpath platform('com.fasterxml.jackson:jackson-bom:2.22.3')
+        constraints {
+            classpath('com.google.guava:guava:33.7.2-jre') { because 'GHSA-xxph-c9ww-hj94' }
+            classpath('org.apache.httpcomponents.client5:httpclient5:5.6.4') { because 'GHSA-72q8-9rgw-5g6j' }
+            classpath('org.json:json:20260719') { because 'GHSA-ghc9-756g-vrcv' }
+            classpath('org.jsoup:jsoup:1.23.2') { because 'GHSA-65r4-943x-97jj' }
+        }
     }
 }
 
